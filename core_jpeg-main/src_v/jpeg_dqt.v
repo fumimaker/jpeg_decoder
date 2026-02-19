@@ -279,8 +279,12 @@ assign outport_idx_o   = outport_idx_q;
 assign outport_id_o    = outport_id_q;    
 assign outport_eob_o   = outport_eob_q;
 
-// TODO: Perf
-assign inport_blk_space_o = outport_accept_i && !(outport_eob_q || inport_eob_q);
+// Perf: Only gate on outport_eob_q (output stage EOB). Gating on
+// inport_eob_q (pipeline stage 1) is unnecessary because by the time the
+// upstream MCU processor responds to the space signal and produces new
+// block data (IDLE -> FETCH_WORD -> HUFF_LOOKUP -> OUTPUT), the EOB will
+// have already cleared the pipeline. This saves 1 cycle per 8x8 block.
+assign inport_blk_space_o = outport_accept_i && !outport_eob_q;
 
 `ifdef verilator
 function get_valid; /*verilator public*/
